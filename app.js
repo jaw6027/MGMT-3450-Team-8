@@ -220,7 +220,73 @@ $('form').onsubmit=e=>{e.preventDefault();const company=$('company-field').value
 $('delete').onclick=()=>{if(confirm('Delete this fictional lead?')){leads=leads.filter(r=>r.id!==editing);save();$('editor').close()}};
 $('reset').onclick=()=>{if(confirm('Replace browser changes with the original fictional sample data?')){leads=structuredClone(seed);save('reset')}};
 $('export').onclick=()=>{const cell=v=>'"'+String(/^[=+\-@\t\r]/.test(v)?"'"+v:v).replaceAll('"','""')+'"';const text=[['FICTIONAL SAMPLE DATA - NOT DOMINO PLASTICS RECORDS'],['Company','Industry','Status','Last contact','Next follow-up','Contact name','Email','Phone','Interaction notes and next steps','Product interest (unverified)','Estimated opportunity value (USD, fictional)'],...filtered().map(r=>[r.company,r.industry,r.status,r.contact,r.follow,...Object.keys(crmDefaults).map(k=>r[k]??'')])].map(r=>r.map(cell).join(',')).join('\r\n');const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='fictional-marketing-leads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+// Relationship summaries read the existing leads only; no extra records or storage keys.
+const relationshipCurrency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
+function relationshipValue(lead){
+ const raw=lead.opportunityValue;
+ if(typeof raw!=='string'||!raw.trim())return null;
+ const value=Number(raw);
+ return Number.isFinite(value)&&value>=0?value:null;
+}
+// Calendar-day arithmetic avoids daylight-saving 23/25-hour day errors.
+function relationshipDay(value){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return null;
+ const parsed=new Date(value+'T00:00:00Z');
+ return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value?parsed.getTime()/86400000:null;
+}
+function relationshipSummary(records,current=today()){
+ const day=relationshipDay(current),open=records.filter(r=>r.status!=='Closed');
+ const valueSummary=list=>({count:list.length,total:list.reduce((sum,r)=>sum+(relationshipValue(r)??0),0),missing:list.filter(r=>relationshipValue(r)===null).length});
+ const stages=statuses.map(status=>({status,...valueSummary(records.filter(r=>r.status===status))}));
+ const followups=[{title:'Overdue',leads:[]},{title:'Due today',leads:[]},{title:'Next 7 days',leads:[]}];
+ let unscheduled=0;
+ for(const lead of open){
+  const follow=relationshipDay(lead.follow);
+  if(follow===null){unscheduled++;continue}
+  if(follow<day)followups[0].leads.push(lead);
+  else if(follow===day)followups[1].leads.push(lead);
+  else if(follow<=day+7)followups[2].leads.push(lead);
+ }
+ const byCompany=(a,b)=>a.company.localeCompare(b.company)||a.id.localeCompare(b.id);
+ for(const group of followups)group.leads.sort((a,b)=>a.follow.localeCompare(b.follow)||byCompany(a,b));
+ const stageRank=r=>r.status==='Proposal'?2:r.status==='Qualified'?1:0;
+ const overdueDays=r=>{const follow=relationshipDay(r.follow);return follow!==null?Math.max(0,day-follow):0};
+ const priorities=[...open].sort((a,b)=>{
+  const av=relationshipValue(a),bv=relationshipValue(b);
+  if((av===null)!==(bv===null))return av===null?1:-1;
+  return (bv??0)-(av??0)||stageRank(b)-stageRank(a)||overdueDays(b)-overdueDays(a)||byCompany(a,b);
+ }).slice(0,5);
+ return {stages,active:valueSummary(open.filter(r=>r.status==='Qualified'||r.status==='Proposal')),followups,unscheduled,priorities,day,overdueDays};
+}
+function renderRelationships(){
+ const summary=relationshipSummary(leads),money=value=>relationshipCurrency.format(value);
+ const coverage=value=>`${value.count-value.missing} of ${value.count} leads valued • ${value.missing} missing an estimate`;
+ const total=value=>value.count>0&&value.missing===value.count?'Unknown':money(value.total);
+ const leadButton=r=>`<button type="button" class="relationship-lead" data-relationship-id="${esc(r.id)}" aria-label="Edit ${esc(r.company)}">${esc(r.company)}</button>`;
+ $('relationship-funnel').innerHTML=summary.stages.map(stage=>`<li data-lead-status="${stage.status}"><span>${stage.status}</span><strong>${stage.count}</strong><small>fictional leads</small></li>`).join('');
+ $('relationship-active-value').innerHTML=`<span>Active pipeline • Qualified + Proposal</span><strong>${total(summary.active)}</strong><p>${coverage(summary.active)}. Known estimates only; missing values are excluded.</p>`;
+ $('relationship-stage-values').innerHTML=summary.stages.map(stage=>`<div><dt>${stage.status}</dt><dd><strong>${total(stage)}</strong><span>${coverage(stage)}</span></dd></div>`).join('');
+ const end=new Date();end.setDate(end.getDate()+7);
+ $('relationship-followup-period').textContent=`As of ${date(today())} • local timezone • Closed leads excluded. Next 7 days means tomorrow through ${date(calendarDateKey(end))}, inclusive.`;
+ $('relationship-followups').innerHTML=summary.followups.map(group=>`<section><h3>${group.title} <span class="count">${group.leads.length}</span></h3><ul>${group.leads.map(r=>`<li>${leadButton(r)}<span>${date(r.follow)} • ${r.status}</span></li>`).join('')||'<li class="relationship-empty">No follow-ups in this period.</li>'}</ul></section>`).join('');
+ $('relationship-unscheduled').textContent=`${summary.unscheduled} open leads have no valid next-contact date and are not included in these periods.`;
+ $('relationship-priorities').innerHTML=summary.priorities.map(r=>{
+  const overdue=summary.overdueDays(r),value=relationshipValue(r);
+  const reason=`${value===null?'Value unknown':money(value)+' estimated'} • ${r.status} • ${overdue?overdue+' days overdue':relationshipDay(r.follow)===summary.day?'Follow-up due today':relationshipDay(r.follow)===null?'No follow-up scheduled':'Follow-up '+date(r.follow)}`;
+  return `<li>${leadButton(r)}<p>${esc(reason)}</p></li>`;
+ }).join('')||'<li class="relationship-empty">No open leads to prioritize.</li>';
+ $('relationship-rows').innerHTML=leads.map(r=>{
+  const last=relationshipDay(r.contact),elapsed=last===null?'Unknown':last>summary.day?'Future date':String(summary.day-last);
+  return `<tr data-relationship-id="${esc(r.id)}"><td>${leadButton(r)}</td><td>${esc(r.contactName||'—')}</td><td><span class="pill ${r.status}">${r.status}</span></td><td>${last===null?'—':date(r.contact)}</td><td>${relationshipDay(r.follow)===null?'—':date(r.follow)}</td><td>${elapsed}</td></tr>`;
+ }).join('')||'<tr><td colspan="6">No fictional leads yet. Add a lead in Business leads to get started.</td></tr>';
+}
+$('relationships').addEventListener('click',e=>{
+ const target=e.target.closest('[data-relationship-id]');
+ if(target){const lead=leads.find(r=>r.id===target.dataset.relationshipId);if(lead)openEditor(lead)}
+});
+
 function renderLeadViews(){
+ renderRelationships();
  const counts=statuses.map(status=>leads.filter(r=>r.status===status).length);
  $('status-chart').innerHTML=statuses.map((status,i)=>`<button type="button" class="bar-row" data-lead-status="${status}" data-filter-status="${status}" aria-controls="rows" aria-label="Show ${counts[i]} ${status} leads in company list"><span>${status}</span><span class="track"><span class="bar" style="width:${counts[i]/Math.max(1,...counts)*100}%"></span></span><strong>${counts[i]}</strong></button>`).join('');
  $('status-chart').setAttribute('aria-label',statuses.map((status,i)=>`${status}: ${counts[i]} leads`).join(', '));
@@ -293,9 +359,10 @@ $('follow-calendar').onclick=e=>{const button=e.target.closest('button[data-lead
 render();
 
 // Hash navigation keeps each section on its own view and supports Back/Forward.
-const pageNames={overview:'Overview',customers:'Business leads',industries:'Target industries',guide:'Project guide'};
+const pageNames={overview:'Overview',customers:'Business leads',relationships:'Customer relationships',industries:'Target industries',guide:'Project guide'};
 function showPage(focus=false){
  const requested=location.hash.slice(1),page=Object.hasOwn(pageNames,requested)?requested:'overview';
+ if(page==='relationships')renderRelationships();
  for(const section of document.querySelectorAll('[data-page]'))section.hidden=section.id!==page;
  for(const link of document.querySelectorAll('nav a')){
   const active=link.getAttribute('href')==='#'+page;

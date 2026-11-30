@@ -115,3 +115,21 @@ main>[data-page]:not(#overview){margin-top:24px}
 @media(prefers-reduced-motion:reduce){.theme-switch>span{transition:none}}
 
 dialog{background:var(--surface)}
+
+/* Customer relationships reuse the dashboard theme and the existing CRM editor. */
+.relationship-panel{margin-top:22px;min-width:0}
+.relationship-funnel{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px;margin:0;padding:6px 23px 23px}
+.relationship-funnel li{position:relative;border:1px solid var(--line);border-top:4px solid var(--status-color);border-radius:7px;padding:14px;background:var(--surface-soft)}
+.relationship-funnel li+li::before{content:'›';position:absolute;left:-15px;top:40%;color:var(--muted);font-size:20px}
+.relationship-funnel span,.relationship-funnel small{display:block;font-size:11px;color:var(--muted)}
+.relationship-funnel strong{display:block;font-size:28px;margin:5px 0;color:var(--ink)}
+.relationship-active-value{padding:8px 23px 20px}.relationship-active-value>span{font-size:12px;color:var(--muted)}
+.relationship-active-value>strong{display:block;font-size:30px;overflow-wrap:anywhere;margin:5px 0}.relationship-active-value p{font-size:12px}
+.relationship-stage-values{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0 23px 23px;gap:12px}
+.relationship-stage-values>div{background:var(--surface-soft);padding:12px;border-radius:7px;min-width:0}.relationship-stage-values dt{font-size:12px;font-weight:bold}.relationship-stage-values dd{margin:7px 0 0;overflow-wrap:anywhere}.relationship-stage-values dd strong{display:block;font-size:17px}.relationship-stage-values dd span{display:block;margin-top:5px;font-size:11px;color:var(--muted)}
+.relationship-followups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding:0 23px 22px}.relationship-followups>section{min-width:0}.relationship-followups h3{font-size:14px;margin:0 0 12px}.relationship-followups ul{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}.relationship-followups li{padding:10px 0;border-top:1px solid var(--line)}.relationship-followups li>span{display:block;font-size:11px;color:var(--muted);margin-top:4px}
+.relationship-lead{background:transparent;border:0;color:var(--green);font-weight:bold;padding:3px 0;text-align:left;font-size:12px;white-space:normal;overflow-wrap:anywhere}.relationship-lead:hover{text-decoration:underline;background:transparent}
+.relationship-priorities{margin:0;padding:0 23px 22px 44px}.relationship-priorities li{padding:10px 0 10px 5px;border-top:1px solid var(--line)}.relationship-priorities p,.relationship-empty{font-size:12px;color:var(--muted)}
+#relationship-rows tr[data-relationship-id]{cursor:pointer}#relationship-rows tr[data-relationship-id]:is(:hover,:focus-within){background:var(--surface-hover)}#relationship-rows td:first-child{min-width:180px;max-width:290px}#relationships .table-wrap{max-width:100%}
+@media(max-width:1100px){.relationship-stage-values{grid-template-columns:repeat(3,minmax(0,1fr))}.relationship-funnel{gap:15px;padding-inline:18px}.relationship-funnel li{padding:10px}.relationship-funnel li+li::before{left:-13px}}
+@media(max-width:600px){.relationship-funnel{grid-template-columns:1fr;gap:18px}.relationship-funnel li{display:grid;grid-template-columns:1fr auto;align-items:center;padding:10px 14px}.relationship-funnel strong{grid-column:2;grid-row:1/3;margin:0}.relationship-funnel li+li::before{content:'⌄';left:50%;top:-24px}.relationship-stage-values{grid-template-columns:1fr 1fr;padding-inline:18px}.relationship-followups{grid-template-columns:1fr;padding-inline:18px}.relationship-followups ul{max-height:240px}.relationship-active-value{padding-inline:18px}.relationship-priorities{padding-right:18px}.relationship-active-value>strong{font-size:26px}}

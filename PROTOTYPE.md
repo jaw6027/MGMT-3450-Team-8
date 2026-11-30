@@ -1,3 +1,23 @@
+# Customer relationships — Person 2
+
+Select **Customer relationships** immediately after **Business leads**. All displayed leads, contacts, follow-ups and opportunity estimates are fictional. This page reads the existing `polymer-prospect-v1` lead records and opens the existing Edit dialog; it adds no storage keys or sample records. Business leads filters do not affect relationship summaries. Saving, adding, deleting or resetting leads refreshes the page through the existing render flow.
+
+- **Relationship funnel:** current counts in New → Contacted → Qualified → Proposal → Closed order, not conversion rates.
+- **Pipeline value:** sum of known USD estimates for Qualified + Proposal, plus totals and missing-estimate counts for every stage. Blank or unusable estimates are unknown; zero is known. If every estimate in a nonempty group is missing, its total reads Unknown. Empty groups show $0.00.
+- **Follow-ups:** non-Closed leads grouped into overdue, today, and tomorrow through seven calendar days from today, inclusive, using the browser's local date. Missing/invalid dates are counted separately. Calendar-day calculations avoid daylight-saving elapsed-hour errors.
+- **Customer status:** all leads, with contact name, status, last and next contact, and calendar days since last contact. Missing last contact is Unknown; future dates are flagged. Click a row or activate its company button with the keyboard to edit.
+- **Priority customers:** up to five non-Closed leads, sorted by descending known estimated value (including zero before unknown), then Proposal > Qualified > other stages, then longest-overdue follow-up. Company and ID break remaining ties. Each item explains its estimate, stage and follow-up timing. This is a simple fictional prioritization rule, not a validated sales model.
+
+The page reuses the dashboard's theme variables and status colors, stacks panels on small screens, and contains wide-table scrolling within the panel. Existing marketing, industry, calendar, CSV and lead-management features retain their behavior.
+
+## Relationship regression checks
+
+Run `node --check app.js` and `node tests/customer-relationships.cjs` from the repository root. The browser test needs Node.js, the `playwright` Node package and Chromium (`/usr/bin/chromium` by default; override with `CHROMIUM_PATH`). It starts and stops its own local HTTP server and isolated browser; it does not modify repository files or your browser's lead data. If Playwright is not installed, it can be installed outside the checkout, for example `npm install --prefix /tmp/polymer-browser-tests --no-save playwright`, followed by `NODE_PATH=/tmp/polymer-browser-tests/node_modules node tests/customer-relationships.cjs`.
+
+Checks cover funnel/stage totals, unknown/zero estimates, Closed exclusions, date/DST/year boundaries, follow-up groups, priority ties, storage preservation, row/keyboard editing and reload, existing filters/CSV/calendar/add/delete, empty states, escaped content, dark mode, and desktop/tablet/mobile overflow. Mobile screenshots are written to `/tmp/customer-relationships-light.png` and `/tmp/customer-relationships-dark.png`.
+
+---
+
 # Current calendar controls and totals
 
 Calendar view controls are exactly “This week” and “This month”, without previous/next/reset controls. Both use the current local date. The status-button counts are prospects with follow-up dates inside that period, rather than all-time lead counts. Only selected status counts are visible; the combined period total sums those selected statuses. Closed leads and records without dates in the period are excluded. The all-leads chart and table retain their existing definitions. No saved records or dates are changed by switching views.
