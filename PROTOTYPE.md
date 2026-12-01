@@ -188,3 +188,17 @@ Keep status options in HTML and JS aligned. Preserve the storage key and migrate
 - Who will approve requirements, product claims, privacy practices, and the final dashboard?
 
 Next step: validate these assumptions and the prototype with the company before adding integrations, shared storage, campaign analytics, or a full CRM.
+
+---
+
+# Company Impact
+
+Select **Company Impact** between **Target industries** and **Project guide**. Five areas cover accomplishments, milestones, projects, environmental impact, and future goals. The section starts empty: no company achievements, dates, or environmental results are invented.
+
+Use **Add update** (or a category's Add button), choose a category, and enter a title and details. Updates support Planned, In progress, and Completed statuses, an optional update date, and an optional source/reference. Record environmental units, measurement periods, sources, and any estimate qualifications in the details. Edit an update to revise or delete it; deletion requires confirmation. Updates sort by date descending within each category, with undated updates last and title breaking ties. Category counts count updates, not measured impact.
+
+Updates save only in the same browser/origin under `polymer-prospect-company-impact-v1`; they are not published to teammates or a company website. **Export updates** downloads a JSON backup. There is no import or shared backend. Keep the same origin to retain records. Existing CRM records, reset behavior, filters, pipeline history, and theme preferences retain their own behavior. Invalid/unreadable company-update storage is preserved and writing is paused. A stale tab cannot silently overwrite newer saved updates; copy unsaved text and reload if prompted.
+
+Run `node --check company-impact.js` and `node tests/company-impact.cjs` from the repository root using Node.js, Playwright, and Chromium (or set `CHROMIUM_PATH`). The test uses isolated browser storage and checks navigation order, add/edit/delete/reload, escaped content, JSON export, light/dark desktop/tablet/mobile layout, existing CRM storage preservation, corrupt storage, and stale-tab protection. Screenshots go to `/tmp/company-impact-light.png` and `/tmp/company-impact-dark.png`.
+
+The pre-existing customer-relationships suite has a navigation race at its Edit Added Fictional click (line 106): it can resolve the Business leads button before the relationships page becomes visible. Its HTTP fixture also needs to serve `/company-impact.js` to exercise that script. These existing-test changes were verified in memory for regression validation; the shared test file was left unchanged.

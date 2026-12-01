@@ -359,7 +359,7 @@ $('follow-calendar').onclick=e=>{const button=e.target.closest('button[data-lead
 render();
 
 // Hash navigation keeps each section on its own view and supports Back/Forward.
-const pageNames={overview:'Overview',customers:'Business leads',relationships:'Customer relationships',industries:'Target industries',guide:'Project guide'};
+const pageNames={overview:'Overview',customers:'Business leads',relationships:'Customer relationships',industries:'Target industries',impact:'Company Impact',guide:'Project guide'};
 function showPage(focus=false){
  const requested=location.hash.slice(1),page=Object.hasOwn(pageNames,requested)?requested:'overview';
  if(page==='relationships')renderRelationships();
