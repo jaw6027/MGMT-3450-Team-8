@@ -41,6 +41,36 @@ const weeklyFollowupSamples=[['Demo Orchard Containers','Agriculture','New',0],[
  return {...crmDefaults,id:`sample-weekly-followup-${i+1}`,company:row[0],industry:row[1],status:row[2],contact:'',follow:`${follow.getFullYear()}-${String(follow.getMonth()+1).padStart(2,'0')}-${String(follow.getDate()).padStart(2,'0')}`,notes:'Fictional calendar example added for this week. Not an actual customer or appointment.'};
 });
 seed.push(...weeklyFollowupSamples);
+// Keep fictional attribution as display defaults so viewing never writes it to saved leads.
+const sampleAttribution=new Map([
+ ['0',['Website inquiry','Sent sample']],
+ ['1',['Trade show','Sent introductory email']],
+ ['2',['Cold outreach','Prepared introduction']],
+ ['3',['Trade show','Sent proposal']],
+ ['4',['LinkedIn','Shared product overview']],
+ ['5',['Website inquiry','Sent sample']],
+ ['6',['Email campaign','Received inquiry']],
+ ['7',['Cold outreach','Made introductory call']],
+ ['8',['Email campaign','Received inquiry']],
+ ['9',['Website inquiry','Reviewed specifications']],
+ ['10',['Referral','Sent proposal']],
+ ['11',['Referral','Completed follow-up call']],
+ ['sample-recycling-1',['Cold outreach','Prepared introduction']],
+ ['sample-recycling-2',['Trade show','Sent introductory email']],
+ ['sample-recycling-3',['Trade show','Reviewed specifications']],
+ ['sample-recycling-4',['Website inquiry','Sent proposal']],
+ ['sample-weekly-followup-1',['LinkedIn','Received inquiry']],
+ ['sample-weekly-followup-2',['Email campaign','Shared product overview']],
+ ['sample-weekly-followup-3',['Website inquiry','Sent sample']],
+ ['sample-weekly-followup-4',['Website inquiry','Sent proposal']]
+]);
+function leadAttribution(lead){
+ if(lead.source?.trim()||lead.lastActivity?.trim()||lead.verified===true)return lead;
+ const attribution=sampleAttribution.get(lead.id);
+ if(!attribution||!seed.some(sample=>sample.id===lead.id&&sample.company===lead.company))return lead;
+ const [source,lastActivity]=attribution;
+ return {source,lastActivity};
+}
 const $=id=>document.getElementById(id),key='polymer-prospect-v1';let leads=structuredClone(seed),editing=null;const statuses=['New','Contacted','Qualified','Proposal','Closed'];
 const calendarStatusOptions=statuses.filter(status=>status!=='Closed');
 const calendarStatuses=new Set(calendarStatusOptions);
@@ -228,6 +258,10 @@ function openEditor(r){
   if(field.type==='checkbox')field.checked=r?.[name]??fallback;
   else field.value=r?.[name]??fallback;
  }
+ const attribution=r?leadAttribution(r):null;
+ const demo=attribution&&attribution!==r?attribution:null;
+ $('source-field').options[0].textContent=demo?demo.source+' (fictional demo)':'Unknown';
+ $('lastActivity-field').placeholder=demo?demo.lastActivity+' (fictional demo)':'For example, Sent sample or Site visit';
  $('delete').hidden=!r;
  $('editor').showModal();
  $('company-field').focus();
@@ -258,7 +292,10 @@ $('form').onsubmit=e=>{
 $('company-field').oninput=()=>$('company-field').setCustomValidity('');
 $('delete').onclick=()=>{if(confirm('Delete this lead?')){leads=leads.filter(r=>r.id!==editing);save();$('editor').close()}};
 $('reset').onclick=()=>{if(confirm('Replace browser changes with the original fictional sample data?')){leads=structuredClone(seed);save('reset')}};
-$('export').onclick=()=>{const cell=v=>'"'+String(/^[=+\-@\t\r]/.test(v)?"'"+v:v).replaceAll('"','""')+'"';const text=[['FICTIONAL SAMPLE DATA - NOT DOMINO PLASTICS RECORDS'],['Company','Industry','Status','Last contact','Next follow-up','Contact name','Email','Phone','Interaction notes and next steps','Product interest (unverified)','Estimated opportunity value (USD, fictional)','source','lastActivity','verified','verifiedSource'],...filtered().map(r=>[r.company,r.industry,r.status,r.contact,r.follow,...Object.keys(crmDefaults).map(k=>r[k]??'')])].map(r=>r.map(cell).join(',')).join('\r\n');const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='fictional-marketing-leads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+$('export').onclick=()=>{const cell=v=>'"'+String(/^[=+\-@\t\r]/.test(v)?"'"+v:v).replaceAll('"','""')+'"';const text=[['FICTIONAL SAMPLE DATA - NOT DOMINO PLASTICS RECORDS'],['Company','Industry','Status','Last contact','Next follow-up','Contact name','Email','Phone','Interaction notes and next steps','Product interest (unverified)','Estimated opportunity value (USD, fictional)','source','lastActivity','verified','verifiedSource'],...filtered().map(r=>{
+ const fields={...r,...leadAttribution(r)};
+ return [r.company,r.industry,r.status,r.contact,r.follow,...Object.keys(crmDefaults).map(k=>fields[k]??'')];
+})].map(r=>r.map(cell).join(',')).join('\r\n');const a=document.createElement('a'),url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.href=url;a.download='fictional-marketing-leads.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 // Relationship summaries read the existing leads only; no extra records or storage keys.
 const relationshipCurrency=new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'});
 const relationshipPercent=new Intl.NumberFormat('en-US',{style:'percent',maximumFractionDigits:1});
@@ -281,7 +318,7 @@ function relationshipSummary(records,current=today()){
  const active=records.filter(r=>relationshipActiveStatuses.includes(r.status));
  const bySource=new Map([['',[]]]);
  for(const lead of records){
-  const source=lead.source?.trim()||'';
+  const source=leadAttribution(lead).source?.trim()||'';
   if(!bySource.has(source))bySource.set(source,[]);
   bySource.get(source).push(lead);
  }
@@ -292,7 +329,7 @@ function relationshipSummary(records,current=today()){
  })).sort((a,b)=>b.qualified-a.qualified||(a.source||'Unknown source').localeCompare(b.source||'Unknown source'));
  const activityCounts=new Map();
  for(const lead of active){
-  const activity=lead.lastActivity?.trim();
+  const activity=leadAttribution(lead).lastActivity?.trim();
   if(!activity)continue;
   const key=activity.toLowerCase();
   if(!activityCounts.has(key))activityCounts.set(key,{activity,count:0});
@@ -357,8 +394,9 @@ function renderRelationshipRows(){
  const day=relationshipDay(today());
  $('relationship-rows').innerHTML=list.map(r=>{
   const verified=r.verified===true;
+  const {source,lastActivity}=leadAttribution(r);
   const last=relationshipDay(r.contact),elapsed=last===null?'Unknown':last>day?'Future date':String(day-last);
-  return `<tr data-relationship-id="${esc(r.id)}"><td>${relationshipLeadButton(r)}</td><td>${esc(r.contactName||'—')}</td><td><span class="pill ${r.status}">${r.status}</span></td><td><span class="relationship-badge${verified?' verified':''}">${verified?'Verified':'Fictional sample'}</span></td><td class="relationship-detail">${esc(r.source?.trim()||'Unknown')}</td><td class="relationship-detail">${esc(r.lastActivity?.trim()||'Unknown')}</td><td>${last===null?'—':date(r.contact)}</td><td>${relationshipDay(r.follow)===null?'—':date(r.follow)}</td><td>${elapsed}</td></tr>`;
+  return `<tr data-relationship-id="${esc(r.id)}"><td>${relationshipLeadButton(r)}</td><td>${esc(r.contactName||'—')}</td><td><span class="pill ${r.status}">${r.status}</span></td><td><span class="relationship-badge${verified?' verified':''}">${verified?'Verified':'Fictional sample'}</span></td><td class="relationship-detail">${esc(source?.trim()||'Unknown')}</td><td class="relationship-detail">${esc(lastActivity?.trim()||'Unknown')}</td><td>${last===null?'—':date(r.contact)}</td><td>${relationshipDay(r.follow)===null?'—':date(r.follow)}</td><td>${elapsed}</td></tr>`;
  }).join('')||`<tr><td colspan="9">${leads.length?'No leads match this verification filter.':'No leads yet. Add a lead in Business leads to get started.'}</td></tr>`;
 }
 $('relationship-verification-filter').onchange=renderRelationshipRows;
