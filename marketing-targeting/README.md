@@ -101,6 +101,83 @@ metrics grouped by customer segment. Industry descriptions and suitability
 cautions are reused from Brandon's `industries` metadata. Existing `productInterest`
 values supply the prospect plastic-need details; there is no parallel lead store.
 
+## Campaigns and activities
+
+Open **Overview → Campaigns and activities** to add or edit a hypothetical
+marketing plan. Record its name, marketing channel, target industry or segment,
+objective, planned dates, and status (Planned, Active, or Completed). The two
+starter plans have fixed demo IDs and no preassigned leads. New plans receive an
+ID when saved. Editing or completing a plan keeps its ID and existing links.
+
+In **Business leads → Edit**, the optional **Campaign or activity** field links
+the lead to one plan. **Lead Source** remains the inquiry origin and is edited
+independently. Existing leads can stay unassigned, and selecting a plan does not
+backfill other records. A saved ID whose plan is unavailable stays selectable on
+that lead as **Saved campaign unavailable**.
+
+Campaign definitions live under `polymer-prospect-campaigns-v1` in browser
+storage. Leads keep the existing `polymer-prospect-v1` key and store a
+`campaignId` only when linked. Company Impact and CSV keep their existing
+behavior. The totals use all linked leads independently of analytical filters:
+
+- **Linked leads / inquiries** counts all linked lead records, including Closed.
+- **Active opportunities** counts Qualified and Proposal.
+- **Known open estimated opportunity value** sums known USD estimates from New,
+  Contacted, Qualified, and Proposal. A blank estimate is missing and a zero
+  estimate is known. The card displays **Value unavailable** when open leads
+  exist and all of their estimates are missing.
+- **Open leads missing estimates** counts only open linked leads lacking a known
+  value. Totals are based on current fictional associations and stages.
+
+### Meadowline Growers validation
+
+I ran this trace in a fresh Chromium context with analytical filters cleared,
+the clock fixed to December 14, 2026 UTC, and a new **Demo nursery packaging
+trade show** plan. I linked fictional Meadowline Growers, changed its source
+from Website Inquiry to Trade Show, moved it from Contacted to Qualified,
+increased the estimated value from $1,000 to $2,500, changed priority from
+Medium to High, and moved the follow-up from November 4 to December 14.
+The industry and segment stayed Agriculture / Nursery supplies.
+
+| Application metric | Before | After | Restored after reload |
+|---|---:|---:|---:|
+| Website Inquiry leads / active / known open value | 4 / 1 / $5,000 | 3 / 1 / $4,000 | 4 / 1 / $5,000 |
+| Trade Show leads / active / known open value | 3 / 1 / $8,500 | 4 / 2 / $11,000 | 3 / 1 / $8,500 |
+| Agriculture leads / active / known open value / High-priority open | 5 / 2 / $8,500 / 1 | 5 / 3 / $10,000 / 2 | 5 / 2 / $8,500 / 1 |
+| Nursery supplies leads / active / known open value | 2 / 1 / $4,000 | 2 / 2 / $5,500 | 2 / 1 / $4,000 |
+| Overall Qualified / Proposal / known open value | 5 / 4 / $39,500 | 6 / 4 / $41,000 | 5 / 4 / $39,500 |
+| Dec. 14–20 calendar total / Qualified | 4 / 1 | 5 / 2 | 4 / 1 |
+| Overall follow-ups needed | 12 | 12 | 12 |
+| Campaign linked / active / known open value / missing estimates | 0 / 0 / $0 / 0 | 1 / 1 / $2,500 / 0 | 0 / 0 / $0 / 0 |
+
+Meadowline appeared on December 14 as Qualified and due. The overall due count
+stayed at 12 because the November 4 follow-up was already overdue. Overall
+known open value increased by $1,500 because the original $1,000 Contacted
+estimate was already open. The campaign picked up the full $2,500 because the
+lead had no campaign previously. That difference informed the separate labels
+for active counts and known open value. Reload confirmed the edit persisted.
+After restoring the five edited fields and clearing the link, another reload
+reproduced every baseline result, including the original saved lead records
+and zero campaign results. The test browser used disposable storage.
+
+Reproduce this check with the same static server and Playwright setup as the
+existing regression suite:
+
+```sh
+node marketing-targeting/campaign-browser-regression.mjs http://127.0.0.1:8765
+```
+
+### Researched potential targets
+
+Keep sample companies fictional until there is verified information suitable
+for this project. Record the company's identity and relevant location, the
+products or operations relevant to the proposed plastic application, the
+reason for fit, and dated references to primary sources. Confirm technical
+assumptions with Domino Plastics where needed. Use **researched potential
+target** when the evidence establishes fit. Describe an actual lead,
+prospect relationship, or customer only with authorized CRM or direct-contact
+evidence of that relationship.
+
 ## Pure-function usage
 
 ```js
