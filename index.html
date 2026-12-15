@@ -38,9 +38,20 @@
 </section>
 <section id="impact" data-page hidden tabindex="-1" aria-labelledby="impact-title">
 <div class="heading"><div><div class="eyebrow">DOMINO PLASTICS · OUR JOURNEY</div><h1 id="impact-title">Company Impact</h1><p>A growing record of progress, purpose, and what comes next.</p></div><button class="primary" id="impact-add" type="button">＋ Add update</button></div>
-<div class="notice"><span aria-hidden="true">♧</span><div><strong>Room to grow.</strong> Capture company-confirmed progress as it happens. Include sources for results and keep planned goals distinct from completed work.</div></div>
-<p class="impact-storage-note">Updates are saved in this browser only, not shared with the team. Export a copy to keep your records.</p>
-<div class="impact-toolbar"><p id="impact-summary" aria-live="polite"></p><button id="impact-export" type="button">↓ Export updates</button></div>
+<p class="impact-storage-note">Updates and photos are stored in this browser. Export a backup before clearing browser data.</p>
+<div id="impact-stats" class="stats impact-stats" aria-label="Company progress"></div>
+<div class="impact-toolbar">
+<div class="impact-jumps" role="group" aria-label="Jump to Company Impact section">
+<button type="button" data-impact-jump="milestones">Milestone timeline</button>
+<button type="button" data-impact-jump="environment">Sustainability</button>
+<button type="button" data-impact-jump="gallery">Photo gallery</button>
+</div>
+<div class="impact-exports">
+<button id="impact-report" type="button">↓ Download summary</button>
+<button id="impact-export" type="button">↓ Export updates</button>
+</div>
+</div>
+<p id="impact-summary" class="impact-storage-note" aria-live="polite"></p>
 <p id="impact-message" role="status"></p><div id="impact-sections" class="impact-grid"></div>
 </section>
 <section class="panel guide" id="guide" data-page hidden tabindex="-1"><div><div class="eyebrow">NEXT CONVERSATION</div><h2>Turn assumptions into requirements.</h2><p>Ask Domino Plastics about product specifications and approved applications, priority customer segments and regions, minimum order sizes, lead qualification rules, follow-up timing, and which marketing measures matter.</p></div><details><summary>Prototype guide & definitions</summary><p>Active opportunities = Qualified + Proposal. Follow-ups needed = non-Closed leads with a next follow-up on or before today in your browser’s local timezone. Overview and charts always show all leads. The follow-up calendar shows dated leads for the selected week or month and statuses, excluding Closed leads. Pipeline records status changes in this browser from the first tracking date; earlier history is unknown. Pipeline progress counts prospects entering each stage during the selected month. Closed is an ending status, not a confirmed sale. Pipeline history and work-hour logs are browser-local and separate from lead records. Work-time tracking is currently hidden; previously saved work logs are preserved. Calendar status buttons affect only the calendar; the table filters affect the table and CSV only.</p><p>Open a lead’s Edit button to view or change contact details, notes, product interest, and a fictional estimated value in USD. Blank value means unknown; zero is a valid estimate. These prototype fields are not approved company requirements. Plain HTML, CSS, and JavaScript. No backend or shared database. Avoid storing real customer information in this prototype. Export before resetting or clearing browser data.</p><button id="reset">Reset sample data</button><p id="storage-message" role="status"></p></details></section><footer>CSUB · MGMT 3450 <span>Student project / Marketing + CRM prototype v0.2</span></footer></main>
@@ -52,12 +63,39 @@
 <label>Verification note (optional)<input id="verifiedSource-field" maxlength="300" placeholder="For example, a company website or person contacted"></label>
 </fieldset><div class="dialog-actions"><button type="button" id="delete">Delete lead</button><button class="primary">Save lead</button></div></form></dialog><dialog id="impact-editor" aria-labelledby="impact-dialog-title"><form id="impact-form">
 <div class="panel-head"><h2 id="impact-dialog-title">Add company update</h2><button id="impact-close" type="button" aria-label="Close company update">×</button></div>
-<p>Use confirmed company information. For environmental results, include the measurement period, units, and source in the details.</p>
 <label>Category<select id="impact-category" required></select></label>
 <label>Title<input id="impact-name" required maxlength="120" autocomplete="off"></label>
-<label>Status<select id="impact-status"><option>Planned</option><option>In progress</option><option>Completed</option></select></label>
-<label>Update date (optional)<input id="impact-date" type="date" min="0001-01-01" max="9999-12-31"></label>
-<label>Details<textarea id="impact-details" required rows="4" maxlength="3000"></textarea></label>
-<label>Source or reference (optional)<input id="impact-source" maxlength="300" placeholder="For example, a project report or measurement log"></label>
+<label id="impact-status-field">Status<select id="impact-status"><option>Planned</option><option>In progress</option><option>Completed</option></select></label>
+<label><span id="impact-date-label">Update date (optional)</span><input id="impact-date" type="date" min="0001-01-01" max="9999-12-31"></label>
+<label><span id="impact-details-label">Details</span><textarea id="impact-details" required rows="4" maxlength="3000"></textarea></label>
+<label id="impact-source-field">Source or reference (optional)<input id="impact-source" maxlength="300"></label>
+<fieldset class="impact-fields" data-impact-fields="projects" hidden disabled>
+<legend>Project tracking</legend>
+<label>Expected completion (optional)<input id="impact-due" type="date" min="0001-01-01" max="9999-12-31"></label>
+<label>Progress (%, optional)<input id="impact-progress" type="number" min="0" max="100" step="1"></label>
+</fieldset>
+<fieldset class="impact-fields" data-impact-fields="environment" hidden disabled>
+<legend>Plastic measurement</legend>
+<p>Choose a metric and enter a weight to include it in the chart. Use the details for the reporting period and any estimate notes.</p>
+<label>Metric<select id="impact-metric"><option value="">General update</option><option value="collected">Collected</option><option value="recycled">Recycled</option><option value="reused">Reused</option><option value="diverted">Kept out of landfills</option></select></label>
+<label id="impact-amount-field" hidden>Weight (kg)<input id="impact-amount" type="number" min="0" max="1000000000" step="0.001" disabled></label>
+</fieldset>
+<fieldset class="impact-fields" data-impact-fields="sustainability" hidden disabled>
+<legend>Goal tracking</legend>
+<label>Measure or unit<input id="impact-unit" required maxlength="40" placeholder="For example, kg of waste avoided"></label>
+<div class="impact-field-row">
+<label>Current value<input id="impact-current" type="number" required min="0" max="1000000000" step="0.001"></label>
+<label>Target value<input id="impact-target" type="number" required min="0.001" max="1000000000" step="0.001"></label>
+</div>
+<label>Target date (optional)<input id="impact-target-date" type="date" min="0001-01-01" max="9999-12-31"></label>
+</fieldset>
+<fieldset class="impact-fields" data-impact-fields="gallery" hidden disabled>
+<legend>Gallery photo</legend>
+<label>Photo category<select id="impact-photo-category"><option>Materials</option><option>Products</option><option>Projects</option><option>Equipment</option><option>Accomplishments</option></select></label>
+<label>Photo file<input id="impact-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+<p id="impact-photo-help">JPEG, PNG, or WebP, up to 15 MB. Images are resized to fit browser storage.</p>
+<label class="impact-check" id="impact-featured-field" hidden><input id="impact-featured" type="checkbox"> Show under Featured projects &amp; accomplishments</label>
+</fieldset>
+<label class="impact-check"><input id="impact-sample" type="checkbox"> Label as sample data</label>
 <p id="impact-form-error" role="alert"></p><div class="dialog-actions"><button id="impact-delete" type="button" hidden>Delete update</button><button class="primary" type="submit">Save update</button></div>
 </form></dialog></body></html>
