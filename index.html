@@ -38,7 +38,13 @@
 </section>
 <section id="impact" data-page hidden tabindex="-1" aria-labelledby="impact-title">
 <div class="heading"><div><div class="eyebrow">DOMINO PLASTICS · OUR JOURNEY</div><h1 id="impact-title">Company Impact</h1><p>A growing record of progress, purpose, and what comes next.</p></div><button class="primary" id="impact-add" type="button">＋ Add update</button></div>
-<p class="impact-storage-note">Updates and photos are stored in this browser. Export a backup before clearing browser data.</p>
+<div class="impact-view">
+<div class="impact-view-switch" role="group" aria-label="Company Impact view">
+<button type="button" id="impact-showcase" aria-pressed="false">Fictional showcase</button>
+<button type="button" id="impact-own" aria-pressed="false">Your records</button>
+</div>
+<p id="impact-view-note" class="impact-storage-note"></p>
+</div>
 <div id="impact-stats" class="stats impact-stats" aria-label="Company progress"></div>
 <div class="impact-toolbar">
 <div class="impact-jumps" role="group" aria-label="Jump to Company Impact section">

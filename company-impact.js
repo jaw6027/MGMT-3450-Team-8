@@ -20,6 +20,55 @@
     diverted: 'Kept out of landfills'
   };
   const photoCategories = ['Materials', 'Products', 'Projects', 'Equipment', 'Accomplishments'];
+  const showcase = [
+    { category: 'accomplishments', title: 'Built the first recycled-plastic sample library',
+      date: '2026-09-18', details: 'Cataloged 24 fictional blend samples by feedstock, color, and molding behavior. The labeled trays give the prototype team a consistent starting point for comparing new batches.' },
+    { category: 'accomplishments', title: 'Set up a sorting and weighing station',
+      date: '2026-10-09', details: 'Established a sample intake workflow with separate bins, a batch log, and a contamination check for rigid plastic offcuts.' },
+    { category: 'milestones', title: 'Logged the first sorted batch', date: '2026-08-28',
+      details: 'Finished an initial sorting run and documented the steps from intake through weighing.' },
+    { category: 'milestones', title: 'Molded the first test coupons', date: '2026-09-11',
+      details: 'Produced flat coupons for side-by-side comparisons of surface finish, dimensions, and handling.' },
+    { category: 'milestones', title: 'Begin outdoor nursery trial', date: '2027-03-12', status: 'Planned',
+      details: 'Install trial stakes and edging at a fictional nursery and record condition after watering and sun exposure.' },
+    { category: 'projects', title: 'Compare recycled blend formulations', status: 'In progress', date: '2026-11-23',
+      due: '2027-03-19', progress: 65, details: 'Compare three HDPE and LDPE blends. The next step is to re-test the two blends with the best dimensional consistency.' },
+    { category: 'projects', title: 'Prototype nursery stakes and edging', status: 'In progress', date: '2026-11-30',
+      due: '2027-04-16', progress: 40, details: 'Trial removable plant supports and edging. Track installation effort, cracking, and ease of removal before proposing a larger pilot.' },
+    { category: 'projects', title: 'Explore local offcut suppliers', status: 'In progress', date: '2026-12-04',
+      due: '2027-02-26', progress: 25, details: 'Compare collection options using sample criteria for resin identification, consistency, and minimum pickup volumes.' },
+    { category: 'environment', metric: 'collected', amount: 320, title: 'Rigid-plastic offcuts collected', date: '2026-11-30',
+      details: 'Example intake log for October and November 2026. Weighed sorted offcuts at intake.' },
+    { category: 'environment', metric: 'recycled', amount: 210, title: 'Plastic processed into trial blends', date: '2026-11-30',
+      details: 'Example batch logs for the same intake period. The processed weight is part of the collected weight.' },
+    { category: 'environment', metric: 'reused', amount: 45, title: 'Reusable pieces returned to the workshop', date: '2026-11-30',
+      details: 'Example reuse log for pieces retained for fixtures and sample handling without reprocessing.' },
+    { category: 'environment', metric: 'diverted', amount: 255, title: 'Material kept out of landfill', date: '2026-11-30',
+      details: 'Illustrative estimate for this pilot: 210 kg recycled and 45 kg reused. This estimate overlaps with the recorded activity above.' },
+    { category: 'sustainability', title: 'Complete the pilot diversion target', date: '2026-11-30', due: '2027-04-30',
+      status: 'In progress', current: 255, target: 500, unit: 'kg kept out of landfill',
+      details: 'Track documented reuse and recycling against the fictional pilot target. Count each batch only once in this goal.' },
+    { category: 'goals', title: 'Document material performance before expanding', status: 'Planned', date: '',
+      details: 'Outline repeatable checks for dimensions, exposure, and breakage before promoting any product applications.' },
+    { category: 'gallery', title: 'Recycled-plastic sample library', date: '2026-09-18',
+      photoCategory: 'Accomplishments', featured: true, photoPosition: 'top-left',
+      photoAlt: 'Illustrative photo of trays of sorted recycled plastic flakes',
+      details: 'A closer look at the labeled sample trays from the fictional materials library.' },
+    { category: 'gallery', title: 'Blend formulation trials', date: '2026-11-23',
+      photoCategory: 'Projects', featured: true, photoPosition: 'top-right',
+      photoAlt: 'Illustrative photo of molded test coupons and a caliper on a workbench',
+      details: 'Test coupons from the fictional blend comparison, photographed next to a caliper.' },
+    { category: 'gallery', title: 'Nursery stakes and edging prototype', date: '2026-11-30',
+      photoCategory: 'Projects', featured: true, photoPosition: 'bottom-left',
+      photoAlt: 'Illustrative photo of plastic plant stakes and green edging next to nursery plants',
+      details: 'An example of how the fictional nursery prototypes could be installed for the field trial.' },
+    { category: 'gallery', title: 'Sorting and weighing station', date: '2026-10-09',
+      photoCategory: 'Accomplishments', featured: false, photoPosition: 'bottom-right',
+      photoAlt: 'Illustrative photo of sorted rigid plastic scrap in reusable workshop bins',
+      details: 'Illustrative bins for the fictional project’s intake and sorting station.' }
+  ].map((record, index) => ({
+    id: `showcase-${index}`, status: 'Completed', source: '', sample: true, ...record
+  }));
   const amountLimit = 1_000_000_000;
   const photoLimit = 350_000;
   const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 3 });
@@ -86,27 +135,36 @@
 
   const editor = field('editor');
   const form = field('form');
+  let showingShowcase = !records.length && readable;
+  try {
+    const selected = sessionStorage.getItem(key + '-view');
+    if (selected) showingShowcase = selected === 'showcase';
+  } catch {
+    // The view can still be switched for this page even if session storage is unavailable.
+  }
+  const visibleRecords = () => showingShowcase ? showcase : records;
   field('category').innerHTML = categories.map(([id, title]) => `<option value="${id}">${title}</option>`).join('');
   field('category').querySelector('[value="milestones"]').textContent = 'Milestones';
 
   function weightTotals() {
     return Object.entries(metrics).map(([id, label]) => {
-      const entries = records.filter(record => record.category === 'environment' && record.metric === id && !record.sample);
+      const entries = visibleRecords().filter(record =>
+        record.category === 'environment' && record.metric === id && (showingShowcase || !record.sample));
       return { label, amount: entries.reduce((total, record) => total + record.amount, 0), count: entries.length };
     });
   }
 
   function renderChart() {
-    if (!readable) return '';
+    if (!readable && !showingShowcase) return '';
     const totals = weightTotals();
     const max = Math.max(1, ...totals.map(row => row.amount));
     return `<figure class="impact-chart">
-      <figcaption>Recorded plastic by activity <span>(kg)</span></figcaption>
+      <figcaption>${showingShowcase ? 'Fictional plastic by activity' : 'Recorded plastic by activity'} <span>(kg)</span></figcaption>
       <ul>${totals.map(({ label, amount, count }) => `<li>
         <span>${label}</span><strong>${count ? number.format(amount) + ' kg' : 'No entries'}</strong>
         <div class="impact-track" aria-hidden="true"><span style="width:${amount / max * 100}%"></span></div>
       </li>`).join('')}</ul>
-      <p>The same plastic can appear in multiple activities. Sample entries are excluded.</p>
+      <p>The same plastic can appear in multiple activities.${showingShowcase ? '' : ' Sample entries are excluded.'}</p>
     </figure>`;
   }
 
@@ -133,7 +191,9 @@
     const photo = record.category === 'gallery';
     const status = photo ? record.photoCategory : record.status;
     return `<li>
-      ${photo ? `<img class="impact-photo" src="${record.photo}" alt="${escape(record.title)}" loading="lazy">` : ''}
+      ${photo ? (showingShowcase
+        ? `<div class="impact-showcase-photo" data-position="${record.photoPosition}"><img src="impact-showcase.webp" alt="${escape(record.photoAlt)}" loading="lazy"></div>`
+        : `<img class="impact-photo" src="${record.photo}" alt="${escape(record.title)}" loading="lazy">`) : ''}
       <div class="impact-entry-meta"><span class="tag">${escape(status)}</span>
         ${record.date ? `<time datetime="${record.date}">${record.date}</time>` : ''}
         ${record.sample ? '<span class="tag">Sample data</span>' : ''}
@@ -141,7 +201,7 @@
       <h3>${escape(record.title)}</h3><p class="impact-detail">${escape(record.details)}</p>
       ${progressDetails(record)}
       ${record.source ? `<p class="impact-source">Source: ${escape(record.source)}</p>` : ''}
-      ${featured ? '' : `<div class="impact-entry-actions"><button type="button" data-impact-edit="${escape(record.id)}" aria-label="Edit ${escape(record.title)}">${photo ? 'Edit photo' : 'Edit update'}</button>
+      ${featured || showingShowcase ? '' : `<div class="impact-entry-actions"><button type="button" data-impact-edit="${escape(record.id)}" aria-label="Edit ${escape(record.title)}">${photo ? 'Edit photo' : 'Edit update'}</button>
         ${record.category === 'milestones' && record.status !== 'Completed'
           ? `<button type="button" data-impact-complete="${escape(record.id)}" aria-label="Mark ${escape(record.title)} complete">Mark complete</button>` : ''}
       </div>`}
@@ -149,13 +209,13 @@
   }
 
   function renderSection([id, title, action, hint]) {
-    const items = records.filter(record => record.category === id).sort(id === 'milestones' ? byMilestone : byNewest);
+    const items = visibleRecords().filter(record => record.category === id).sort(id === 'milestones' ? byMilestone : byNewest);
     const gallery = id === 'gallery';
     const featured = gallery ? items.filter(record => record.featured) : [];
     return `<section class="panel impact-panel" aria-labelledby="impact-${id}-title">
       <div class="panel-head"><h2 id="impact-${id}-title" tabindex="-1">${title} <span class="count">${items.length}</span></h2></div>
       ${id === 'environment' ? renderChart() : ''}
-      ${gallery && readable ? `<div class="impact-featured">
+      ${gallery && (readable || showingShowcase) ? `<div class="impact-featured">
         <h3>Featured projects &amp; accomplishments</h3>
         ${featured.length ? `<ul class="impact-list impact-photo-grid">${featured.map(record => entry(record, true)).join('')}</ul>`
           : '<div class="impact-placeholder">Photo placeholder</div><p>Feature a project or accomplishment from its photo editor.</p>'}
@@ -163,25 +223,34 @@
       ${items.length ? `<ul class="impact-list ${gallery ? 'impact-photo-grid' : id === 'milestones' ? 'impact-timeline' : ''}">
         ${items.map(record => entry(record)).join('')}</ul>`
         : `<div class="impact-empty"><strong>${readable ? 'No updates yet' : 'Updates unavailable'}</strong><p>${hint}</p></div>`}
-      <div class="impact-panel-footer"><button type="button" data-impact-add="${id}" ${readable ? '' : 'disabled'}>＋ ${action}</button></div>
+      ${showingShowcase ? '' : `<div class="impact-panel-footer"><button type="button" data-impact-add="${id}" ${readable ? '' : 'disabled'}>＋ ${action}</button></div>`}
     </section>`;
   }
 
   function render() {
+    const items = visibleRecords();
+    const viewReadable = readable || showingShowcase;
+    field('showcase').setAttribute('aria-pressed', String(showingShowcase));
+    field('own').setAttribute('aria-pressed', String(!showingShowcase));
+    field('view-note').textContent = showingShowcase
+      ? 'Class project examples with fictional results and AI-generated photos.'
+      : 'Updates and photos are stored in this browser. Export a backup before clearing browser data.';
+    field('add').hidden = showingShowcase;
     field('add').disabled = !readable;
+    field('export').hidden = showingShowcase;
     field('export').disabled = !readable || !records.length;
-    field('report').disabled = !readable || !records.some(record => record.category !== 'gallery');
-    field('summary').textContent = readable
-      ? `${records.length} update${records.length === 1 ? '' : 's'} · ${records.filter(record => record.category !== 'gallery' && record.status === 'Completed').length} completed`
+    field('report').disabled = !viewReadable || !items.some(record => record.category !== 'gallery');
+    field('summary').textContent = viewReadable
+      ? `${items.length} ${showingShowcase ? 'fictional ' : ''}update${items.length === 1 ? '' : 's'} · ${items.filter(record => record.category !== 'gallery' && record.status === 'Completed').length} completed`
       : 'Updates unavailable';
-    const actual = records.filter(record => !record.sample);
+    const counted = showingShowcase ? items : items.filter(record => !record.sample);
     const counts = [
-      ['Accomplishments', actual.filter(record => record.category === 'accomplishments').length],
-      ['Completed milestones', actual.filter(record => record.category === 'milestones' && record.status === 'Completed').length],
-      ['Active projects', actual.filter(record => record.category === 'projects' && record.status === 'In progress').length]
+      ['Accomplishments', counted.filter(record => record.category === 'accomplishments').length],
+      ['Completed milestones', counted.filter(record => record.category === 'milestones' && record.status === 'Completed').length],
+      ['Active projects', counted.filter(record => record.category === 'projects' && record.status === 'In progress').length]
     ];
     field('stats').innerHTML = counts.map(([label, count]) => `<div class="stat">
-      <div class="stat-top">${label}</div><strong>${readable ? count : '—'}</strong></div>`).join('');
+      <div class="stat-top">${label}</div><strong>${viewReadable ? count : '—'}</strong></div>`).join('');
     field('sections').innerHTML = categories.map(renderSection).join('');
   }
 
@@ -289,13 +358,15 @@
   }
 
   function summaryText() {
-    const lines = ['Domino Plastics | Company Impact summary', '',
-      'Recorded plastic by activity (sample data excluded):',
+    const lines = [showingShowcase
+      ? 'Domino Plastics | Fictional Company Impact showcase'
+      : 'Domino Plastics | Company Impact summary', '',
+      showingShowcase ? 'Fictional plastic by activity (kg):' : 'Recorded plastic by activity (sample data excluded):',
       ...weightTotals().map(({ label, amount, count }) => `- ${label}: ${count ? number.format(amount) + ' kg' : 'No entries'}`),
       'The same plastic can appear under multiple activities.'];
     for (const [id, title] of categories) {
       if (id === 'gallery') continue;
-      const items = records.filter(record => record.category === id).sort(id === 'milestones' ? byMilestone : byNewest);
+      const items = visibleRecords().filter(record => record.category === id).sort(id === 'milestones' ? byMilestone : byNewest);
       lines.push('', title, ...items.map(record => {
         const details = [`- ${record.title}${record.sample ? ' [SAMPLE DATA]' : ''} · ${record.status}${record.date ? ' · ' + record.date : ''}`,
           `  ${record.details.replace(/\r?\n/g, '\n  ')}`];
@@ -373,7 +444,7 @@
 
   field('add').onclick = () => { if (!saving) open(); };
   field('sections').onclick = event => {
-    if (!readable || saving) return;
+    if (!readable || saving || showingShowcase) return;
     const button = event.target.closest('button');
     if (!button) return;
     const { impactAdd, impactEdit, impactComplete } = button.dataset;
@@ -414,7 +485,20 @@
       void whileSaving(() => persist(records.filter(item => item.id !== editing.id), 'Company update deleted.'));
     }
   };
+  function selectView(showcaseSelected) {
+    showingShowcase = showcaseSelected;
+    if (readable) field('message').textContent = '';
+    try {
+      sessionStorage.setItem(key + '-view', showcaseSelected ? 'showcase' : 'records');
+    } catch {
+      // The selected view is still usable without session storage.
+    }
+    render();
+  }
+  field('showcase').onclick = () => selectView(true);
+  field('own').onclick = () => selectView(false);
   field('export').onclick = () => download(JSON.stringify(records, null, 2), 'company-impact.json', 'application/json');
-  field('report').onclick = () => download(summaryText(), 'company-impact-summary.txt', 'text/plain;charset=utf-8');
+  field('report').onclick = () => download(summaryText(),
+    showingShowcase ? 'fictional-company-impact-summary.txt' : 'company-impact-summary.txt', 'text/plain;charset=utf-8');
   render();
 })();
