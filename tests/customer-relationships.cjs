@@ -29,7 +29,7 @@ let server, browser;
 (async () => {
  server = http.createServer(async (req,res) => {
   const file = req.url.split(/[?#]/)[0];
-  if (!['/','/index.html','/app.js','/company-impact.js','/style.css'].includes(file)) {res.writeHead(404).end();return;}
+  if (!['/','/index.html','/app.js','/company-impact.js','/campaigns.js','/style.css'].includes(file)) {res.writeHead(404).end();return;}
   res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');
   res.end(await fs.readFile(path.join(root,file==='/'?'index.html':file.slice(1))));
  });

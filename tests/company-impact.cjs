@@ -9,7 +9,7 @@ let browser,server;
 (async()=>{
  server=http.createServer(async(req,res)=>{
   const file=req.url.split(/[?#]/)[0];
-  if(!['/','/index.html','/app.js','/company-impact.js','/style.css','/impact-showcase.webp'].includes(file)){res.writeHead(404).end();return;}
+  if(!['/','/index.html','/app.js','/company-impact.js','/campaigns.js','/style.css','/impact-showcase.webp'].includes(file)){res.writeHead(404).end();return;}
   const contentTypes={'.js':'text/javascript','.css':'text/css','.webp':'image/webp'};
   res.setHeader('Content-Type',contentTypes[path.extname(file)]||'text/html');
   res.end(await fs.readFile(path.join(__dirname,'..',file==='/'?'index.html':file.slice(1))));
@@ -23,7 +23,7 @@ let browser,server;
  const before=await page.evaluate(()=>({...localStorage}));
  const nav=await page.locator('nav a').allTextContents();
  const position=nav.findIndex(t=>t.includes('Company Impact'));
- assert(nav[position-1].includes('Target industries')&&nav[position+1].includes('Project guide'));
+ assert(nav[position-1].includes('Campaigns')&&nav[position+1].includes('Project guide'));
  await page.getByRole('link',{name:/Company Impact/}).click();
  await page.locator('#impact').waitFor({state:'visible'});
  assert.equal(await page.title(),'Company Impact • Polymer Prospect');

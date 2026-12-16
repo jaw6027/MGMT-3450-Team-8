@@ -1,0 +1,77 @@
+// Run: node tests/campaigns.cjs. PORTABLE_HTML can point at a standalone export.
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const http = require('node:http');
+const path = require('node:path');
+const {chromium} = require('playwright');
+let browser, server;
+(async () => {
+  const root = path.join(__dirname, '..');
+  server = http.createServer(async (req,res) => {
+    const file = req.url.split(/[?#]/)[0];
+    if (!['/','/index.html','/style.css','/app.js','/company-impact.js','/campaigns.js','/impact-showcase.webp'].includes(file)) {res.writeHead(404).end();return;}
+    res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':file.endsWith('.webp')?'image/webp':'text/html');
+    res.end(await fs.readFile(process.env.PORTABLE_HTML && (file==='/' || file==='/index.html') ? process.env.PORTABLE_HTML : path.join(root,file==='/'?'index.html':file.slice(1))));
+  });
+  await new Promise(resolve => server.listen(0,'127.0.0.1',resolve));
+  const url = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH||'/usr/bin/chromium',headless:true,args:['--no-sandbox']});
+  const page = await browser.newPage({viewport:{width:1440,height:1000}});
+  const errors=[]; page.on('pageerror',e => errors.push(e.message));
+  await page.goto(url);
+  const before = await page.evaluate(() => ({...localStorage}));
+  await page.getByRole('link',{name:/Campaigns/}).click();
+  assert.equal(await page.locator('[data-page]:visible').getAttribute('id'),'campaigns');
+  assert.equal(await page.title(),'Campaigns • Polymer Prospect');
+  assert(await page.locator('#campaign-empty').isVisible());
+  await page.locator('#campaign-add').click();
+  const name = '<img src=x onerror=alert(1)> Outreach';
+  await page.locator('#campaign-name').fill(name);
+  await page.locator('#campaign-status').selectOption('Active');
+  await page.locator('#campaign-budget').fill('125.50');
+  await page.locator('#campaign-leads').fill('8');
+  await page.locator('#campaign-start').fill('2026-12-15');
+  await page.locator('#campaign-end').fill('2026-12-14');
+  await page.locator('#campaign-form button[type=submit]').click();
+  assert(await page.locator('#campaign-editor').isVisible(),'Reject reversed dates');
+  await page.locator('#campaign-end').fill('2026-12-31');
+  await page.locator('#campaign-notes').fill('Target packaging companies.');
+  await page.locator('#campaign-form button[type=submit]').click();
+  assert.equal(await page.locator('#campaign-rows tr').count(),1);
+  assert.equal(await page.locator('#campaign-rows img').count(),0,'Campaign names render as text');
+  assert.deepEqual(await page.locator('#campaign-stats strong').allTextContents(),['1','1','$125.50','8']);
+  await page.reload();
+  assert.equal(await page.locator('#campaign-rows tr').count(),1,'Campaign survives reload');
+  await page.locator('#campaign-rows button').click();
+  assert.equal(await page.locator('#campaign-notes').inputValue(),'Target packaging companies.');
+  await page.locator('#campaign-status').selectOption('Completed');
+  await page.locator('#campaign-budget').fill('');
+  await page.locator('#campaign-form button[type=submit]').click();
+  assert.deepEqual(await page.locator('#campaign-stats strong').allTextContents(),['1','0','$0.00','8']);
+  assert((await page.locator('#campaign-rows').innerText()).includes('Not estimated'));
+  const after = await page.evaluate(() => ({...localStorage}));
+  delete after['polymer-prospect-campaigns-v1'];
+  assert.deepEqual(after,before,'Campaign changes preserve CRM, theme, and impact storage');
+  for (const width of [390,1440]) {
+    await page.setViewportSize({width,height:900});
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),'No page overflow');
+  }
+  await page.locator('#campaign-rows button').click();
+  await page.evaluate(() => localStorage.setItem('polymer-prospect-campaigns-v1','[]'));
+  await page.locator('#campaign-form button[type=submit]').click();
+  assert((await page.locator('#campaign-error').innerText()).includes('another tab'),'Prevent stale writes');
+  await page.reload();
+  await page.locator('#campaign-add').click();
+  await page.locator('#campaign-name').fill('Delete me');
+  await page.locator('#campaign-form button[type=submit]').click();
+  await page.locator('#campaign-rows button').click();
+  page.once('dialog',dialog => dialog.accept());
+  await page.locator('#campaign-delete').click();
+  assert.equal(await page.locator('#campaign-rows tr').count(),0);
+  await page.evaluate(() => localStorage.setItem('polymer-prospect-campaigns-v1','{broken'));
+  await page.reload();
+  assert(await page.locator('#campaign-add').isDisabled());
+  assert.equal(await page.evaluate(() => localStorage.getItem('polymer-prospect-campaigns-v1')),'{broken');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: Campaign navigation, create/edit/delete, dates, totals, reload, escaping, storage isolation, stale writes, corrupt storage, and responsive layout.');
+})().catch(e => {console.error(e);process.exitCode=1;}).finally(async () => {await browser?.close();server?.close();});

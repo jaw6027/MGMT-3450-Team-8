@@ -218,3 +218,11 @@ dialog{background:var(--surface)}
 #impact button:disabled{opacity:.55;cursor:default}
 @media(max-width:800px){.impact-grid{grid-template-columns:1fr;gap:16px}}
 @media(max-width:540px){.impact-stats .stat{padding:10px}.impact-stats .stat-top{font-size:11px}.impact-stats .stat strong{font-size:23px}}
+
+/* Campaign plans share the dashboard's surface and theme colors. */
+#campaign-message{margin-top:12px}
+#campaign-rows td{vertical-align:top}
+#campaign-rows td:first-child{min-width:180px;max-width:340px;overflow-wrap:anywhere}
+.campaign-note{font-size:12px;white-space:pre-wrap;margin-top:6px}
+#campaign-editor{width:min(560px,calc(100vw - 24px))}
+#campaign-error{color:var(--ink);margin-top:12px}
