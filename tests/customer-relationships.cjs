@@ -166,7 +166,7 @@ let server, browser;
  await page.locator('#company-field').fill('Added Fictional');await page.locator('#form').getByRole('button',{name:'Save lead'}).click();
  assert.equal(await page.locator('#rows tr').count(),11);
  await page.getByRole('link',{name:/Customer relationships/}).click();assert.equal(await page.locator('#relationship-rows tr').count(),11);
- await page.getByRole('button',{name:'Edit Added Fictional',exact:true}).last().click();
+ await page.locator('#relationship-rows').getByRole('button',{name:'Edit Added Fictional',exact:true}).click();
  page.once('dialog',dialog=>dialog.accept());await page.locator('#delete').click();assert.equal(await page.locator('#relationship-rows tr').count(),10);
  await page.goBack();assert.equal(await page.locator('[data-page]:visible').getAttribute('id'),'customers');await page.goForward();
  // Mobile wrapping, contained table scroll, dark/light and dialog fit.

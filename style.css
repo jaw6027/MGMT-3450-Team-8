@@ -226,3 +226,5 @@ dialog{background:var(--surface)}
 .campaign-note{font-size:12px;white-space:pre-wrap;margin-top:6px}
 #campaign-editor{width:min(560px,calc(100vw - 24px))}
 #campaign-error{color:var(--ink);margin-top:12px}
+
+#campaign-rows .campaign-goal{min-width:180px;max-width:300px;white-space:pre-wrap;overflow-wrap:anywhere}
