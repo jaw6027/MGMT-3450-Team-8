@@ -75,7 +75,7 @@ const $=id=>document.getElementById(id),key='polymer-prospect-v1';let leads=stru
 const calendarStatusOptions=statuses.filter(status=>status!=='Closed');
 const calendarStatuses=new Set(calendarStatusOptions);
 let calendarView='week',calendarMonth=new Date();
-function valid(r){return r&&Object.keys(crmDefaults).every(k=>r[k]===undefined||typeof r[k]===typeof crmDefaults[k])&&typeof r.id==='string'&&typeof r.company==='string'&&industries.some(i=>i.name===r.industry)&&statuses.includes(r.status)&&['contact','follow'].every(k=>typeof r[k]==='string'&&(!r[k]||/^\d{4}-\d{2}-\d{2}$/.test(r[k])))}
+function valid(r){return r&&(r.campaignId===undefined||typeof r.campaignId==='string')&&Object.keys(crmDefaults).every(k=>r[k]===undefined||typeof r[k]===typeof crmDefaults[k])&&typeof r.id==='string'&&typeof r.company==='string'&&industries.some(i=>i.name===r.industry)&&statuses.includes(r.status)&&['contact','follow'].every(k=>typeof r[k]==='string'&&(!r[k]||/^\d{4}-\d{2}-\d{2}$/.test(r[k])))}
 try{
  const raw=localStorage.getItem(key),saved=JSON.parse(raw);
  if(raw!==null&&(!Array.isArray(saved)||!saved.every(valid)))throw new Error('Invalid saved records');
@@ -220,7 +220,7 @@ document.addEventListener('click',e=>{if(!e.target.closest('.pipeline-month-pick
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pipeline-month-panel').hidden){closePipelineMonthPicker();$('pipeline-month-toggle').focus()}});
 
 
-function save(reason='save'){try{localStorage.setItem(key,JSON.stringify(leads));recordPipeline(reason)}catch(e){$('storage-message').textContent='Could not save to this browser. Export your leads before leaving.'}render()}
+function save(reason='save'){try{localStorage.setItem(key,JSON.stringify(leads));recordPipeline(reason)}catch(e){$('storage-message').textContent='Could not save to this browser. Export your leads before leaving.'}render();window.dispatchEvent(new Event('crm-leads-changed'))}
 function filtered(){return leads.filter(r=>(!$('search').value||r.company.toLowerCase().includes($('search').value.toLowerCase()))&&(!$('industry').value||r.industry===$('industry').value)&&(!$('status').value||r.status===$('status').value)&&(!$('due').checked||isDue(r)))}
 function renderIndustryTotals(list){
  const container=$('industry-totals');
@@ -262,6 +262,8 @@ function openEditor(r){
  const demo=attribution&&attribution!==r?attribution:null;
  $('source-field').options[0].textContent=demo?demo.source+' (fictional demo)':'Unknown';
  $('lastActivity-field').placeholder=demo?demo.lastActivity+' (fictional demo)':'For example, Sent sample or Site visit';
+ $('campaignId-field').value=r?.campaignId||'';
+ window.dispatchEvent(new CustomEvent('crm-lead-editor-open',{detail:r||null}));
  $('delete').hidden=!r;
  $('editor').showModal();
  $('company-field').focus();
@@ -283,7 +285,7 @@ $('form').onsubmit=e=>{
  }));
  const r={...(leads.find(x=>x.id===editing)||{}),id:editing??crypto.randomUUID(),company,
   industry:$('industry-field').value,status:$('status-field').value,
-  contact:$('contact-field').value,follow:$('follow-field').value,...crmFields};
+  contact:$('contact-field').value,follow:$('follow-field').value,campaignId:$('campaignId-field').value,...crmFields};
  if(editing!==null)leads=leads.map(x=>x.id===editing?r:x);
  else leads.push(r);
  save();
@@ -495,3 +497,6 @@ function showPage(focus=false){
 }
 window.addEventListener('hashchange',()=>showPage(true));
 showPage();
+
+// Read access and editor action for campaign results; lead writes stay in the CRM form.
+window.campaignCRM={getLeads:()=>structuredClone(leads),openLead:id=>{const lead=leads.find(r=>r.id===id);if(lead)openEditor(lead)}};
