@@ -83,6 +83,7 @@ let browser, server;
   page.once('dialog',dialog => dialog.accept());
   await page.locator('#campaign-delete').click();
   assert.equal(await page.locator('#campaign-rows tr').count(),0);
+  assert.equal(await page.locator('#campaign-comparison-cards article').count(),0);
   // Original campaigns remain readable without the newly introduced fields.
   const legacy = JSON.stringify([{id:'legacy',name:'Existing campaign',channel:'Email',status:'Planned',start:'',end:'',budget:'',leads:'0',notes:'Keep these notes'}]);
   await page.evaluate(value => localStorage.setItem('polymer-prospect-campaigns-v1',value),legacy);
@@ -99,10 +100,50 @@ let browser, server;
   await page.reload();
   assert((await page.locator('#campaign-rows').innerText()).includes('Recycling'));
   assert((await page.locator('#campaign-rows').innerText()).includes('Goal met'));
+  // Compare several campaigns with different results, missing goals, and zero targets.
+  await page.evaluate(() => {
+    const key = 'polymer-prospect-campaigns-v1';
+    const base = JSON.parse(localStorage.getItem(key))[0];
+    localStorage.setItem(key,JSON.stringify([
+      {...base,id:'compare-a',name:'Email <campaign>',leads:'12',targetLeads:'10',budget:'100',status:'Active'},
+      {...base,id:'compare-b',name:'Trade show campaign',leads:'5',targetLeads:'',budget:'',channel:'Trade show'},
+      {...base,id:'compare-c',name:'Website campaign',leads:'0',targetLeads:'0',budget:'0',channel:'Website'}
+    ]));
+  });
+  await page.reload();
+  const cards = page.locator('#campaign-comparison-cards article');
+  assert.equal(await cards.count(),3);
+  assert((await page.locator('#campaign-comparison-summary').innerText()).includes('3 of 3 campaigns selected · 17 reported leads · $100.00 planned budget (2 of 3 provided)'));
+  assert((await cards.nth(0).innerText()).includes('120% of lead goal'));
+  assert((await cards.nth(1).innerText()).includes('No lead goal set'));
+  assert((await cards.nth(2).innerText()).includes('Goal met (target: 0 leads)'));
+  assert.equal(await cards.locator('img').count(),0,'Comparison names render as text');
+  const bars = await cards.locator('.campaign-lead-track span').evaluateAll(nodes => nodes.map(n=>parseFloat(n.style.width)));
+  assert.equal(bars[0],100); assert(Math.abs(bars[1]-100*5/12)<0.01); assert.equal(bars[2],0);
+  await page.locator('#campaign-clear-selection').click();
+  assert.equal(await cards.count(),0);
+  assert((await page.locator('#campaign-comparison-summary').innerText()).includes('Select at least one'));
+  await page.locator('[data-compare-id="compare-b"]').check();
+  assert.equal(await cards.count(),1);
+  assert((await page.locator('#campaign-comparison-summary').innerText()).includes('1 of 3 campaigns selected · 5 reported leads · $0.00 planned budget (0 of 1 provided)'));
+  await page.locator('#campaign-select-all').click();
+  assert.equal(await cards.count(),3);
+  await page.locator('#campaign-rows button').first().click();
+  await page.locator('#campaign-leads').fill('20');
+  await page.locator('#campaign-form button[type=submit]').click();
+  assert((await cards.first().innerText()).includes('200% of lead goal'),'Comparison updates after edits');
+  assert((await page.locator('#campaign-comparison-summary').innerText()).includes('25 reported leads'));
+  for (const width of [390,1440]) {
+    await page.setViewportSize({width,height:900});
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),'Comparison stays within viewport');
+  }
+  await page.locator('#campaign-clear-selection').click();
+  await page.reload();
+  assert.equal(await cards.count(),3,'Reload compares all campaigns again');
   await page.evaluate(() => localStorage.setItem('polymer-prospect-campaigns-v1','{broken'));
   await page.reload();
   assert(await page.locator('#campaign-add').isDisabled());
   assert.equal(await page.evaluate(() => localStorage.getItem('polymer-prospect-campaigns-v1')),'{broken');
   assert.deepEqual(errors,[]);
-  console.log('PASS: Campaign navigation, create/edit/delete, dates, channels, industries, goals, legacy migration, totals, reload, escaping, storage isolation, stale writes, corrupt storage, and responsive layout.');
+  console.log('PASS: Campaign navigation, create/edit/delete, dates, channels, industries, goals, legacy migration, totals, reload, escaping, storage isolation, stale writes, corrupt storage, multi-campaign comparison, selection, goal progress, shared-scale bars, and responsive layout.');
 })().catch(e => {console.error(e);process.exitCode=1;}).finally(async () => {await browser?.close();server?.close();});

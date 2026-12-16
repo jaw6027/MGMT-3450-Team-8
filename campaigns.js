@@ -44,11 +44,46 @@
       return false;
     }
   }
+  // Compare all campaigns by default; exclusions last for this page session only.
+  const excluded = new Set();
+  function renderComparison() {
+    const selected = records.filter(record => !excluded.has(record.id));
+    $('comparison-options').innerHTML = records.map(record => `<label><input type="checkbox" data-compare-id="${escape(record.id)}" ${excluded.has(record.id) ? '' : 'checked'}> <span>${escape(record.name)}</span></label>`).join('');
+    $('comparison-picker').hidden = records.length === 0;
+    $('select-all').disabled = records.length === 0;
+    $('clear-selection').disabled = selected.length === 0;
+    const leads = selected.reduce((total,record) => total + Number(record.leads), 0);
+    const budgets = selected.filter(record => record.budget !== '');
+    $('comparison-summary').textContent = !records.length ? 'Add campaigns to compare their results here.' : !selected.length ? 'Select at least one campaign to see its results.' : `${selected.length} of ${records.length} campaigns selected · ${leads} reported leads · ${money(budgets.reduce((total,record) => total + Number(record.budget), 0))} planned budget (${budgets.length} of ${selected.length} provided).`;
+    const maxLeads = Math.max(1, ...selected.map(record => Number(record.leads)));
+    $('comparison-cards').innerHTML = selected.map(record => {
+      const hasGoal = record.targetLeads !== '';
+      const goal = Number(record.targetLeads), leads = Number(record.leads);
+      const percent = hasGoal && goal > 0 ? Math.round(leads / goal * 100) : null;
+      const progress = !hasGoal ? 'No lead goal set' : goal === 0 ? 'Goal met (target: 0 leads)' : `${percent}% of lead goal · ${leads} / ${goal} leads`;
+      return `<article class="campaign-result"><h3>${escape(record.name)}</h3><p>${escape(record.channel)} · ${escape(record.industry || 'All industries')}</p><p>${escape(record.status)} · ${record.start || 'No start date'}${record.end ? ' → ' + record.end : ''}</p>
+      <div class="campaign-result-leads"><strong>${leads}</strong> reported leads</div><div class="campaign-lead-track" aria-hidden="true"><span style="width:${leads / maxLeads * 100}%"></span></div><p class="campaign-scale-note">Lead bars share the same scale across selected campaigns.</p>
+      <p class="campaign-result-progress">${progress}</p>${percent === null ? '' : `<meter min="0" max="100" value="${Math.min(100,percent)}" aria-label="${escape(record.name)} lead goal progress">${percent}%</meter>`}
+      <dl><dt>Campaign goal</dt><dd>${escape(record.goal || 'Not set')}</dd><dt>Planned budget</dt><dd>${record.budget === '' ? 'Not estimated' : money(Number(record.budget))}</dd></dl></article>`;
+    }).join('');
+  }
+  $('comparison-options').onchange = event => {
+    const checkbox = event.target.closest('input[data-compare-id]');
+    if (!checkbox) return;
+    if (checkbox.checked) excluded.delete(checkbox.dataset.compareId); else excluded.add(checkbox.dataset.compareId);
+    // Keep keyboard focus when the selection controls are rebuilt.
+    const id = checkbox.dataset.compareId;
+    renderComparison();
+    Array.from($('comparison-options').querySelectorAll('input')).find(input => input.dataset.compareId === id)?.focus({preventScroll:true});
+  };
+  $('select-all').onclick = () => { excluded.clear(); renderComparison(); };
+  $('clear-selection').onclick = () => { records.forEach(record => excluded.add(record.id)); renderComparison(); };
   function render() {
     const totals = [['Campaigns', records.length], ['Active campaigns', records.filter(r => r.status === 'Active').length], ['Planned budget', money(records.reduce((n,r) => n + Number(r.budget), 0))], ['Reported leads', records.reduce((n,r) => n + Number(r.leads), 0)]];
     $('stats').innerHTML = totals.map(([label,value]) => `<div class="stat"><div class="stat-top">${label}</div><strong>${value}</strong></div>`).join('');
     $('rows').innerHTML = records.map(r => `<tr><td><strong>${escape(r.name)}</strong>${r.notes ? `<p class="campaign-note">${escape(r.notes)}</p>` : ''}</td><td>${escape(r.channel)}</td><td>${escape(r.industry || 'All industries')}</td><td class="campaign-goal">${escape(r.goal || 'Not set')}</td><td>${escape(r.status)}</td><td>${r.start || 'Unscheduled'}${r.end ? ' → ' + r.end : ''}</td><td>${r.budget === '' ? 'Not estimated' : money(Number(r.budget))}</td><td>${Number(r.leads)}${r.targetLeads === '' ? '<p>No lead goal</p>' : `<p>Goal: ${Number(r.targetLeads)} leads</p><p>${Number(r.leads) >= Number(r.targetLeads) ? 'Goal met' : `${Number(r.targetLeads) - Number(r.leads)} to go`}</p>`}</td><td><button type="button" data-campaign-id="${escape(r.id)}" aria-label="Edit ${escape(r.name)}">Edit</button></td></tr>`).join('');
     $('empty').hidden = records.length > 0;
+    renderComparison();
   }
   function open(record) {
     editing = record?.id ?? null;

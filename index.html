@@ -40,6 +40,12 @@
 <div class="heading"><div><div class="eyebrow">MARKETING PLANNING</div><h1 id="campaigns-title">Campaigns</h1><p>Plan outreach and track your marketing activity.</p></div><button class="primary" id="campaign-add" type="button">＋ Add campaign</button></div>
 <div class="notice"><span aria-hidden="true">ⓘ</span><div>Campaigns are saved in this browser only. Budgets are planned USD amounts; lead counts are entered manually and are separate from the CRM. Set a lead goal to compare your reported results with your target. Adding a campaign does not send outreach.</div></div>
 <p id="campaign-message" role="status"></p><div id="campaign-stats" class="stats"></div>
+<section class="panel campaign-comparison" aria-labelledby="campaign-comparison-title">
+<div class="panel-head"><div><h2 id="campaign-comparison-title">Compare campaigns</h2><p>Select campaigns to compare reported leads and progress toward each lead goal. Results are entered manually.</p></div><div class="lead-actions"><button id="campaign-select-all" type="button">Select all</button><button id="campaign-clear-selection" type="button">Clear selection</button></div></div>
+<fieldset id="campaign-comparison-picker"><legend>Campaigns to compare</legend><div id="campaign-comparison-options"></div></fieldset>
+<p id="campaign-comparison-summary" class="visual-foot" aria-live="polite"></p>
+<div id="campaign-comparison-cards" class="campaign-comparison-cards"></div>
+</section>
 <section class="panel"><div class="panel-head"><div><h2>Your campaigns</h2><p>Choose Edit to update a campaign’s plan or results.</p></div></div><div class="table-wrap"><table><thead><tr><th scope="col">CAMPAIGN</th><th scope="col">CHANNEL</th><th scope="col">TARGET INDUSTRY</th><th scope="col">GOAL</th><th scope="col">STATUS</th><th scope="col">DATES</th><th scope="col">PLANNED BUDGET</th><th scope="col">LEADS / GOAL</th><th scope="col">ACTIONS</th></tr></thead><tbody id="campaign-rows"></tbody></table></div><p id="campaign-empty" class="visual-foot">No campaigns yet. Add your first campaign to start planning.</p></section>
 </section>
 <section id="impact" data-page hidden tabindex="-1" aria-labelledby="impact-title">
